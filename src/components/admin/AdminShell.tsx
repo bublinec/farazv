@@ -24,7 +24,7 @@ export function AdminShell({
         <div className={styles.shell}>
           <header
             className={`${styles.topbar} ${
-              // Lectors have a single section, so they keep plain links.
+              // Lectors have a single section, so they keep one plain link.
               authenticated && role !== "lektorka" ? styles.withMenu : ""
             }`}
           >
@@ -39,9 +39,11 @@ export function AdminShell({
             ) : null}
             <div className={styles.utilities}>
               <a href="/" target="_blank" rel="noopener noreferrer">
-                Web ↗
+                <span className={styles.wideWebLabel}>Pozrieť web ↗</span>
+                <span className={styles.phoneWebLabel}>Web ↗</span>
               </a>
-              {authenticated ? <SignOut /> : null}
+              {/* Editors sign out in the "Viac" panel. */}
+              {role === "lektorka" && authenticated ? <SignOut /> : null}
             </div>
           </header>
           <main id="main" tabIndex={-1} className={styles.content}>

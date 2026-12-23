@@ -366,8 +366,7 @@ editor publishes a page.
   blocks, duplicate). Its preview frames `/admin/nahlad/<id>`: only that private,
   noindex admin path allows same-origin framing (`frame-ancestors 'self'`,
   `X-Frame-Options: SAMEORIGIN`); every other route still denies framing.
-- On phones, editors and administrators open admin sections from one Menu
-  button; lectors keep their single link.
+- Admin navigation follows D34; it replaced the single phone Menu button.
 
 ## D33 — One-letter words stay with the next word in the hero (9 November 2026)
 
@@ -375,3 +374,13 @@ editor publishes a page.
 one-letter words (v, k, s, z, a, o, u, i) must not end a line. The homepage hero
 title, liturgical type, gospel verse and notice join them to the next word with
 a non-breaking space (`src/lib/typography.ts`).
+
+## D34 — Weekly work first in the admin navigation (23 December 2026)
+
+**User choice from supplied designs.** Oznamy, Výveska and Rozpisy lektorov stay
+visible: in the header on wide screens and as tabs along the bottom edge on
+phones. "Viac" holds the less frequent sections in two groups (Obsah webu,
+Správa), the unread feedback count and sign-out. On phones it opens as a page of
+its own while the current editor stays mounted. Roles are unchanged: Podnety and
+Prístupy remain administrator-only and lectors keep their single link. The
+bulletin dashboard makes an unfilled week the primary action.

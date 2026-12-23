@@ -1,0 +1,296 @@
+.single,
+.primary {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.navigation {
+  position: relative;
+  justify-self: start;
+}
+
+.primaryLink {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.55rem 0.9rem;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.88rem;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.primaryLink:hover,
+.primaryLink[aria-current="page"],
+.primaryLink[aria-expanded="true"],
+.primaryLink[data-current="true"] {
+  background: #e3ecee;
+  color: var(--blue-deep);
+}
+
+.primaryLink[aria-current="page"],
+.primaryLink[data-current="true"] {
+  font-weight: 600;
+}
+
+.tabIcon,
+.phoneLabel,
+.moreTitle,
+.moreChevron {
+  display: none;
+}
+
+.toggleChevron {
+  transition: transform 150ms ease;
+}
+
+.primaryLink[aria-expanded="true"] .toggleChevron {
+  transform: rotate(180deg);
+}
+
+.count,
+.unread {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding-inline: 5px;
+  border-radius: 12px;
+  background: var(--gold-dark);
+  color: white;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.unread {
+  padding-inline: 8px;
+}
+
+.more {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 0.7rem);
+  left: 1rem;
+  width: max-content;
+  max-width: calc(100vw - 4rem);
+  padding: 1.1rem 0.8rem;
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+  background: white;
+  box-shadow: 0 14px 36px #173c4b26;
+}
+
+.groups {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 1.5rem;
+}
+
+.groupLabel {
+  margin: 0 0 0.4rem;
+  padding-inline: 0.7rem;
+  color: var(--gold-dark);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.group {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.moreLink {
+  display: grid;
+  gap: 0.1rem;
+  min-height: 44px;
+  padding: 0.5rem 0.7rem;
+  border-radius: 6px;
+  color: var(--blue-deep);
+  text-decoration: none;
+}
+
+.moreLink:hover,
+.moreLink[aria-current="page"] {
+  background: #eef3f4;
+}
+
+.moreLabel {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.moreLink small {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.account {
+  padding: 0.9rem 0.7rem 0;
+  margin-top: 0.8rem;
+  border-top: 1px solid var(--admin-border);
+}
+
+@media (min-width: 761px) and (max-width: 900px) {
+  .navigation {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+/* Phones: tabs at the thumb, and "Viac" opens as a page of its own. */
+@media (max-width: 760px) {
+  .navigation {
+    position: static;
+    display: contents;
+  }
+
+  .primary {
+    position: fixed;
+    z-index: 20;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.25rem;
+    padding: 0.35rem 0.5rem calc(0.45rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--admin-border);
+    background: #f8fafa;
+  }
+
+  .primary .primaryLink {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.15rem;
+    min-width: 0;
+    min-height: 58px;
+    padding: 0.35rem 0.1rem;
+    border-radius: 9px;
+    font-size: 0.82rem;
+    line-height: 1.3;
+  }
+
+  .tabIcon,
+  .phoneLabel {
+    display: block;
+  }
+
+  .wideLabel,
+  .toggleChevron {
+    display: none;
+  }
+
+  /* Only one tab is selected: the open "Viac" page or the current section. */
+  .primary[data-more-open="true"] .primaryLink[aria-current="page"] {
+    background: none;
+    color: var(--muted);
+    font-weight: 400;
+  }
+
+  .primary .primaryLink[aria-expanded="true"] {
+    font-weight: 600;
+  }
+
+  .count {
+    position: absolute;
+    top: 0.2rem;
+    left: calc(50% + 0.3rem);
+  }
+
+  .more {
+    position: static;
+    /* A grid item keeps its z-index even when static; stay below the tabs. */
+    z-index: auto;
+    grid-column: 1 / -1;
+    width: auto;
+    max-width: none;
+    padding: 0.8rem 0 0;
+    margin-top: 0.4rem;
+    border: 0;
+    border-top: 1px solid var(--admin-border);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .moreTitle {
+    display: block;
+    margin: 0.6rem 0 1.2rem;
+    color: var(--blue-deep);
+    font-size: 1.6rem;
+  }
+
+  .groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .groupLabel {
+    padding: 0;
+    font-size: 0.88rem;
+  }
+
+  .group {
+    overflow: hidden;
+    border: 1px solid var(--admin-border);
+    border-radius: 9px;
+    background: white;
+  }
+
+  .group > li + li {
+    border-top: 1px solid var(--admin-border);
+  }
+
+  .moreLink {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    min-height: 56px;
+    padding: 0.6rem 1rem;
+    border-radius: 0;
+  }
+
+  .moreLink small {
+    display: none;
+  }
+
+  .moreLabel {
+    font-size: 1rem;
+    font-weight: 450;
+  }
+
+  .moreChevron {
+    display: block;
+    color: var(--muted);
+    transform: rotate(-90deg);
+  }
+
+  .account {
+    padding: 0;
+    margin-top: 1.4rem;
+    border: 0;
+  }
+
+  .account > button {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toggleChevron {
+    transition: none;
+  }
+}

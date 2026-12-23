@@ -18,7 +18,10 @@ export type IconName =
   | "image"
   | "copy"
   | "lock"
-  | "check";
+  | "check"
+  | "document"
+  | "board"
+  | "book";
 
 const paths: Record<IconName, React.ReactNode> = {
   "arrow-right": (
@@ -92,7 +95,22 @@ const paths: Record<IconName, React.ReactNode> = {
       <path d="M8 10V7a4 4 0 0 1 8 0v3" />
     </>
   ),
-  check: <path d="m5 12 4 4L19 6" />
+  check: <path d="m5 12 4 4L19 6" />,
+  document: (
+    <>
+      <path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8Z" />
+      <path d="M14 3v5h5M9 13h6M9 17h6" />
+    </>
+  ),
+  board: (
+    <>
+      <rect x="3" y="4" width="18" height="12" rx="1" />
+      <path d="M7 8h10M7 12h6M12 16v4M8 20h8" />
+    </>
+  ),
+  book: (
+    <path d="M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2ZM12 6v14" />
+  )
 };
 
 export function Icon({

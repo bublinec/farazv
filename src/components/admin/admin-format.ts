@@ -22,3 +22,12 @@ export function formatRecordDate(
     return String(value || "Dátum neuvedený");
   }
 }
+
+/** "20. 12. – 27. 12. 2026": the year repeats only when the week crosses it. */
+export function formatWeekRange(from: CalendarDate, to: CalendarDate) {
+  const sameYear = from.slice(0, 4) === to.slice(0, 4);
+  return `${formatRecordDate(
+    from,
+    sameYear ? { day: "numeric", month: "numeric" } : undefined
+  )} – ${formatRecordDate(to)}`;
+}

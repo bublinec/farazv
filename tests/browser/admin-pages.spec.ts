@@ -297,18 +297,35 @@ test.describe("Editable sacrament and service pages", () => {
     await context.addCookies(cookies());
 
     await page.goto("/admin/stranky");
-    const menu = page.getByRole("button", { name: /Menu/ });
-    await expect(menu).toHaveAttribute("aria-expanded", "false");
-    await expect(page.getByRole("link", { name: "Výveska" })).toBeHidden();
-    await menu.click();
-    await expect(menu).toHaveAttribute("aria-expanded", "true");
+    const more = page.getByRole("button", { name: /^Viac/ });
+    const tabs = page.getByRole("navigation", { name: "Správa farnosti" });
+    const pageHeading = page.getByRole("heading", { level: 1 });
+    await expect(more).toHaveAttribute("aria-expanded", "false");
+    for (const name of ["Oznamy", "Výveska", "Lektori"])
+      await expect(tabs.getByRole("link", { name, exact: true })).toBeVisible();
+    // The tabs stay at the bottom edge of the screen.
+    const bar = await more.boundingBox();
+    expect(bar!.y + bar!.height).toBeGreaterThan(820);
+    expect(bar!.y + bar!.height).toBeLessThanOrEqual(844);
+
+    await more.click();
+    await expect(more).toHaveAttribute("aria-expanded", "true");
+    await expect(pageHeading).toHaveText("Viac");
+    for (const name of ["Naše spoločenstvo", "Prístupy", "Nastavenia"])
+      await expect(tabs.getByRole("link", { name })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Odhlásiť sa" })
+    ).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(menu).toHaveAttribute("aria-expanded", "false");
-    await expect(menu).toBeFocused();
-    await menu.click();
-    await page.getByRole("link", { name: "Výveska" }).click();
+    await expect(more).toHaveAttribute("aria-expanded", "false");
+    await expect(more).toBeFocused();
+    await expect(pageHeading).toHaveText("Stránky");
+    await tabs.getByRole("link", { name: "Výveska", exact: true }).click();
     await expect(page).toHaveURL(/section=posts/);
-    await expect(menu).toHaveAttribute("aria-expanded", "false");
+    await more.click();
+    await tabs.getByRole("link", { name: "Naše spoločenstvo" }).click();
+    await expect(page).toHaveURL(/section=article/);
+    await expect(more).toHaveAttribute("aria-expanded", "false");
 
     const response = await page.request.post("/api/admin/pages", {
       headers: { Origin: origin },
@@ -357,6 +374,43 @@ test.describe("Editable sacrament and service pages", () => {
       frame.getByRole("heading", { level: 1, name: "Sviatosť zmierenia" })
     ).toBeVisible();
     expect(errors).toEqual([]);
+  });
+
+  test("wide admin groups less frequent sections and unread feedback under Viac", async ({
+    page,
+    context
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await context.addCookies(cookies());
+    await page.route("**/api/admin/feedback?summary=1", (route) =>
+      route.fulfill({ json: { unreadCount: 2 } })
+    );
+
+    await page.goto("/admin");
+    const nav = page.getByRole("navigation", { name: "Správa farnosti" });
+    const more = nav.getByRole("button", { name: /^Viac/ });
+    await expect(nav.getByRole("link")).toHaveText([
+      "Oznamy",
+      "Výveska",
+      "Rozpisy lektorovLektori"
+    ]);
+    await expect(more).toHaveAccessibleName(/nové podnety: 2/);
+
+    await more.click();
+    await expect(nav.getByRole("link", { name: /^Podnety/ })).toContainText(
+      "2 nové"
+    );
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Farské oznamy" })
+    ).toBeVisible();
+    // A click elsewhere closes the panel.
+    await page.mouse.click(1200, 700);
+    await expect(more).toHaveAttribute("aria-expanded", "false");
+
+    await more.click();
+    await nav.getByRole("link", { name: /^Nastavenia/ }).click();
+    await expect(page).toHaveURL(/\/admin\/nastavenia$/);
+    await expect(more).toHaveAttribute("aria-expanded", "false");
   });
 
   test("anonymous visitors cannot open a page preview", async ({ page }) => {

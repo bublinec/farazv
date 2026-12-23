@@ -349,6 +349,7 @@ test.describe("Local authenticated editorial administration", () => {
       if (request.url().endsWith("/api/auth/sign-out")) signOutRequests++;
     });
 
+    await page.getByRole("button", { name: /^Viac/ }).click();
     page.once("dialog", (dialog) => dialog.dismiss());
     await page
       .getByRole("button", { name: "Odhlásiť sa", exact: true })

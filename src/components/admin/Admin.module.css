@@ -22,31 +22,6 @@
   text-decoration: none;
   min-height: 44px;
 }
-.topnav {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.2rem;
-  font-size: 0.88rem;
-}
-.topnav a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0.55rem 0.8rem;
-  border-radius: 5px;
-  color: var(--muted);
-  text-decoration: none;
-}
-.topnav a:hover,
-.topnav a[aria-current="page"] {
-  background: #e3ecee;
-  color: var(--blue-deep);
-}
-.topnav a[aria-current="page"] {
-  font-weight: 600;
-}
 .utilities {
   grid-column: -2 / -1;
   justify-self: end;
@@ -589,19 +564,6 @@ fieldset.disabled {
   min-width: 0;
 }
 @media (max-width: 1000px) {
-  .topbar {
-    grid-template-columns: 1fr auto;
-    gap: 0.6rem 1rem;
-  }
-  .topnav {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    justify-content: flex-start;
-  }
-  .utilities {
-    grid-column: 2;
-    grid-row: 1;
-  }
   .mediaGrid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -612,10 +574,6 @@ fieldset.disabled {
   }
   .fields {
     grid-template-columns: 1fr;
-  }
-  .topnav {
-    gap: 0.2rem;
-    justify-content: flex-start;
   }
   .record {
     padding: 1rem;
@@ -661,12 +619,11 @@ fieldset.disabled {
   }
 }
 
-.menuToggle,
-.menuExtras {
+.phoneWebLabel {
   display: none;
 }
 
-/* Without the editor menu (sign-in, lectors) the brand gets its own row. */
+/* Without the editor tabs (sign-in, lectors) the brand gets its own row. */
 @media (max-width: 560px) {
   .topbar:not(.withMenu) {
     display: flex;
@@ -678,19 +635,8 @@ fieldset.disabled {
     flex-basis: 100%;
   }
 
-  .topbar:not(.withMenu) .topnav {
-    justify-content: flex-start;
-  }
-
   .topbar:not(.withMenu) .utilities {
     margin-left: auto;
-  }
-}
-
-/* Narrow phones: the menu button names only itself so the parish name fits. */
-@media (max-width: 440px) {
-  .menuCurrent {
-    display: none;
   }
 }
 
@@ -709,94 +655,42 @@ fieldset.disabled {
   }
 }
 
-/* Phones: one menu button opens the sections, account links sit inside it. */
-@media (max-width: 760px) {
-  .topbar.withMenu {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.6rem;
+@media (max-width: 900px) {
+  .topbar {
+    grid-template-columns: 1fr auto;
+    gap: 0.6rem 1rem;
   }
 
-  .withMenu .utilities {
-    display: none;
-  }
-
-  .withMenu .menuToggle {
-    display: inline-flex;
+  .topbar .utilities {
     grid-column: 2;
     grid-row: 1;
-    align-items: center;
-    gap: 0.5rem;
-    min-height: 44px;
-    max-width: 52vw;
-    padding: 0.5rem 0.85rem;
-    border: 1px solid var(--admin-border);
-    border-radius: 7px;
-    background: white;
-    color: var(--blue-deep);
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
   }
+}
 
-  .menuToggle > span:last-child {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .menuToggle[aria-expanded="true"] {
-    background: #e3ecee;
-  }
-
-  .menuCurrent {
-    color: var(--muted);
-    font-weight: 400;
-  }
-
-  .withMenu .brand {
-    min-width: 0;
-    overflow: hidden;
-  }
-
-  .withMenu .topnav {
+/* Phones: editors have tabs along the bottom edge. */
+@media (max-width: 760px) {
+  .wideWebLabel {
     display: none;
-    grid-column: 1 / -1;
-    grid-row: 2;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.15rem;
-    padding: 0.4rem;
-    border: 1px solid var(--admin-border);
-    border-radius: 8px;
-    background: white;
-    box-shadow: 0 8px 24px #173c4b14;
-    font-size: 1rem;
   }
 
-  .withMenu .topnav.menuOpen {
-    display: flex;
+  .phoneWebLabel {
+    display: inline;
   }
 
-  .withMenu .topnav a {
-    justify-content: space-between;
-    padding: 0.7rem 0.9rem;
+  .shell:has(.withMenu) {
+    padding-bottom: calc(7rem + env(safe-area-inset-bottom));
   }
 
-  .withMenu .menuExtras {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-top: 0.3rem;
-    padding: 0.6rem 0.4rem 0.2rem 0.9rem;
-    border-top: 1px solid var(--admin-border);
+  .shell:has(.withMenu) :is(a, button, input, select, textarea) {
+    scroll-margin-bottom: 6rem;
   }
 
-  .withMenu .menuExtras > a {
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-    color: var(--muted);
-    text-decoration: none;
+  /* The open "Viac" panel is a page of its own; the editor stays mounted. */
+  .topbar:has([data-admin-more]) {
+    border-bottom: 0;
+  }
+
+  .topbar:has([data-admin-more]) + .content {
+    display: none;
   }
 }

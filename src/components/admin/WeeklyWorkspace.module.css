@@ -213,6 +213,22 @@
     grid-template-columns: 1fr;
   }
 
+  .weekCard {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .weekActions {
+    align-items: stretch;
+    text-align: center;
+  }
+
+  .weekActions > a,
+  .weekCard > button {
+    justify-content: center;
+    width: 100%;
+  }
+
   .daySummary {
     grid-template-columns: 1fr auto;
   }

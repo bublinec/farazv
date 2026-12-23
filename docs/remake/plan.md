@@ -1308,3 +1308,16 @@ those authenticated actions were not performed by this verification.
   1440 px. The notice appeared only on the 23rd. Formatting, types, 104 unit
   tests and three scroll and anchor checks passed. Two opt-in tests skipped.
   The local build passed on retry after the existing Next.js advisory.
+
+### Admin navigation by frequency of use · 23 December 2026
+
+- Implemented D34 from the owner's designs: three weekly sections stay visible,
+  phones use bottom tabs, and "Viac" groups the rest with the feedback count and
+  sign-out. Dashboard cards show one state label, a shorter date range and a
+  primary button for an unfilled week. The bulletin archive link stays.
+- Verification: npm check 126 passes, two opt-in skips; integration 8/8; lector
+  14/14; admin browser suite 27/27, including the new phone and wide menu cases;
+  public and accessibility 60 passes, one skip. Checked 320, 390, 800 and 1280 px
+  screens without horizontal overflow. The production build passed on retry
+  after the existing Next.js 16.4.3 security advisory, which still needs an
+  upgrade. Not checked with a live Google login or on a physical phone.

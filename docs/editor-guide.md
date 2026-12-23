@@ -118,8 +118,9 @@ adresa sa vytvorí z neho a po vytvorení sa nemení. Nová stránka sa po
 zverejnení objaví na konci menu a medzi kartami na úvodnej stránke. PDF sa
 nenahrávajú; odkážte ich napríklad z Google Drive.
 
-Na mobile sa sekcie administrácie otvárajú tlačidlom **Menu** vpravo hore;
-v ňom je aj odkaz na web a odhlásenie.
+Najčastejšie sekcie **Oznamy**, **Výveska** a **Rozpisy lektorov** sú v hornom
+menu, na mobile v lište na spodnom okraji. Ostatné sekcie, nové podnety a
+odhlásenie nájdete pod tlačidlom **Viac**.
 
 ## Prístupy a podnety
 

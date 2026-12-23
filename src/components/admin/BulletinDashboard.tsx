@@ -14,7 +14,7 @@ import type { ContentRecordFor } from "@/content/documents";
 import type { CalendarDate } from "@/content/types";
 import { loadEditableBulletin } from "./bulletin-records";
 import { formatBulletinStart, hasUnpublishedChanges } from "./record-state";
-import { formatRecordDate } from "./admin-format";
+import { formatWeekRange } from "./admin-format";
 import { useBulletinNavigation } from "./hooks/useBulletinNavigation";
 import styles from "./Admin.module.css";
 import weekly from "./WeeklyWorkspace.module.css";
@@ -43,7 +43,7 @@ function bulletinPreparation(
 
   if (!record || !hasAnnouncements || !hasSchedule)
     return {
-      label: "Treba doplniť a uložiť",
+      label: "Treba doplniť",
       tone: "pending",
       filled: false
     };
@@ -152,6 +152,12 @@ export function BulletinDashboard() {
           const preparation = bulletinPreparation(record);
           const showPreparation = !loading && !loadError;
           const scheduled = week > publicWeek;
+          const isPublic =
+            !!record?.published && preparation.tone === "ready" && !scheduled;
+          const actionStyle =
+            showPreparation && !preparation.filled
+              ? styles.button
+              : styles.secondary;
           return (
             <section
               className={weekly.weekCard}
@@ -160,10 +166,7 @@ export function BulletinDashboard() {
             >
               <div>
                 <h2>{index === 0 ? "Aktuálne oznamy" : "Ďalší týždeň"}</h2>
-                <p>
-                  {formatRecordDate(addDays(week, -1))} –{" "}
-                  {formatRecordDate(addDays(week, 6))}
-                </p>
+                <p>{formatWeekRange(addDays(week, -1), addDays(week, 6))}</p>
                 <span
                   className={weekly.weekStatus}
                   data-tone={showPreparation ? preparation.tone : undefined}
@@ -172,9 +175,11 @@ export function BulletinDashboard() {
                     ? "Načítavam…"
                     : loadError
                     ? "Stav nedostupný"
+                    : isPublic
+                    ? "Zverejnené"
                     : preparation.label}
                 </span>
-                {showPreparation && record?.published ? (
+                {showPreparation && record?.published && !isPublic ? (
                   <small className={weekly.weekPublication}>
                     {!preparation.filled
                       ? "Zverejnenie je zapnuté"
@@ -188,7 +193,7 @@ export function BulletinDashboard() {
                 <div className={weekly.weekActions}>
                   <Link
                     href={`/admin/records/${encodeURIComponent(record.id)}`}
-                    className={styles.secondary}
+                    className={actionStyle}
                   >
                     {preparation.filled ? "Upraviť" : "Doplniť"}
                   </Link>
@@ -206,7 +211,7 @@ export function BulletinDashboard() {
               ) : (
                 <button
                   type="button"
-                  className={styles.secondary}
+                  className={actionStyle}
                   disabled={loading || opening}
                   onClick={() => void openWeekEditor(week)}
                 >
