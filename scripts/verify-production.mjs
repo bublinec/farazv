@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { load } from "cheerio";
+import { bulletinPath, verifyBulletin } from "./verify-bulletin.ts";
 
 const options = process.argv.slice(2);
 const originIndex = options.indexOf("--origin");
@@ -68,7 +69,7 @@ await check("canonical public sitemap", async () => {
 const representative = [
   "/",
   "/kontakt",
-  "/farnost/farske-oznamy",
+  bulletinPath,
   "/farnost/o-farnosti",
   "/farnost/nase-spolocenstvo",
   "/sviatosti/sviatost-krstu",
@@ -89,7 +90,10 @@ for (let index = 0; index < paths.length; index += 3) {
   await Promise.all(
     paths.slice(index, index + 3).map((path) =>
       check(`page ${path}`, async () => {
-        const { response, body } = await request(path);
+        const { response, body } =
+          path === bulletinPath
+            ? await verifyBulletin(origin)
+            : await request(path);
         assert.equal(
           response.status,
           200,

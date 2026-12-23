@@ -68,6 +68,23 @@ const config: NextConfig = {
       }
     ];
   },
+  async rewrites() {
+    // Let public files and existing redirects win before the page catch-all.
+    return {
+      afterFiles: [
+        { source: "/apple-touch-icon.png", destination: "/apple-icon.png" },
+        {
+          source: "/apple-touch-icon-precomposed.png",
+          destination: "/apple-icon.png"
+        },
+        {
+          source:
+            "/:folder(fonts|icons|images|media|static|cms)/:file(.*\\.(?:avif|gif|ico|jpe?g|png|svg|webp|woff2?|css|js|pdf))",
+          destination: "/missing-asset"
+        }
+      ]
+    };
+  },
   async redirects() {
     return [
       {

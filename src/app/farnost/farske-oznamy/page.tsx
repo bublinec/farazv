@@ -12,7 +12,8 @@ import { getPreviewNow } from "@/lib/preview-date";
 import { PageHero } from "@/components/ui/PageHero";
 import { BulletinContent } from "@/components/bulletin/BulletinContent";
 import { DonationSection } from "@/components/home/DonationSection";
-import styles from "./page.module.css";
+import { StaleSchedule } from "@/components/bulletin/StaleSchedule";
+import styles from "@/components/bulletin/BulletinNotice.module.css";
 
 export const dynamic = "force-dynamic";
 export const metadata = pageMetadata({
@@ -26,7 +27,7 @@ export default async function BulletinPage() {
   const now = getPreviewNow();
   const today = getLocalDate(now);
   const [schedule, settings] = await Promise.all([
-    getPublicBulletins(today).catch(() => null),
+    getPublicBulletins(now).catch(() => null),
     getPublicSettings().catch(() => null)
   ]);
   if (!schedule)
@@ -48,11 +49,12 @@ export default async function BulletinPage() {
       </>
     );
   const { days, bulletin } = getPublicWeek(
-    schedule,
+    schedule.bulletins,
     now,
     settings?.regularSchedule ?? {}
   );
-  const showNotice = today === "2026-12-23";
+  const showNotice =
+    today === "2026-12-23" && schedule.staleSince === undefined;
 
   return (
     <>
@@ -80,13 +82,16 @@ export default async function BulletinPage() {
           </div>
         </div>
       )}
+      {schedule.staleSince !== undefined && (
+        <StaleSchedule checkedAt={schedule.staleSince} />
+      )}
       <BulletinContent
         days={days}
         today={today}
         bulletin={bulletin as BulletinDocument | undefined}
         phone={settings?.phone}
         fixture={isFixtureMode()}
-        scrollToTodayOnMobile={!showNotice}
+        scrollToTodayOnMobile={!showNotice && schedule.staleSince === undefined}
       />
 
       {settings ? (

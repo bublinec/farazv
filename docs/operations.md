@@ -93,9 +93,21 @@ review; local lab timings do not establish hosted Core Web Vitals.
 Run `npm run verify:production` after release, or add `-- --all-pages` to crawl
 every sitemap destination. The [production smoke workflow](../.github/workflows/production-smoke.yml)
 runs these read-only checks after successful main-branch CI, successful
-Production deployment events, and manual dispatch. It requires no production secrets. This is release verification,
-not continuous uptime monitoring. Search Console verification support and the
-remaining backup/monitoring tasks are in [production readiness](production-readiness.md).
+Production deployment events, and manual dispatch. It requires no production secrets.
+
+The [hourly bulletin check](../.github/workflows/bulletin-monitor.yml) requests
+only the public Farské oznamy page. It checks the eight Bratislava dates and
+requires announcements or the explicit pending-publication message. It retries
+once after 20 seconds. An unavailable schedule, wrong week or stale warning
+then fails the run even on HTTP 200. Run it manually with
+`node scripts/verify-bulletin.ts`. Check GitHub Actions failure notifications
+for the responsible maintainer and review runner usage. The workflow sends
+no separate email or text message.
+
+On failure, check the page, then `/api/health` and the Vercel and Neon dashboards.
+Preserve any warm published data during a database outage. Once reads recover,
+check for the expected week again and confirm that the stale warning clears.
+See [production readiness](production-readiness.md) for wider monitoring and recovery.
 
 ## Google access and recovery
 
@@ -186,7 +198,7 @@ Review abandoned new uploads manually; never bulk-delete the old shared library.
 
 ## Refresh after a command-line import
 
-Editor publication invalidates the public cache immediately. A command-line
+Editor publication invalidates the affected group immediately. A command-line
 import writes PostgreSQL directly and cannot invalidate Next's cache from that
 process. After applying a hosted import, purge this project's data cache before
 reviewing the result:
@@ -196,10 +208,11 @@ vercel cache purge --type data --project farazv --scope bublinecs-projects --yes
 ```
 
 An authenticated admin revalidation request is another option. Without explicit
-invalidation, the five-minute cache can serve a stale response while refreshing.
-Recheck public summary/body output after the purge. This was verified against
-the hosted excerpt correction; a new deployment alone did not remove old cached
-summaries. Keep deployment protection and editor authorization enabled.
+invalidation, the next request after one hour for bulletins or six hours for
+other published data can still see the previous version while it refreshes.
+Recheck public summary and body output after the purge. A deployment alone
+did not remove cached summaries during the hosted excerpt correction.
+Keep deployment protection and editor authorization enabled.
 
 ## Backup and restore
 

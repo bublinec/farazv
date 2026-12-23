@@ -200,11 +200,23 @@ Missing schedules differ from a deliberately confirmed day without Masses.
 Fallback uses only available published regular times, clearly labeled and without
 guessed liturgy, intentions or celebrants.
 
-Published reads use tagged five-minute caches scoped to the database connection.
-Publication invalidates the data tag and public layout. Today and poster expiry
-are calculated outside timeless caches; expiry is inclusive of the local date.
-The client refreshes at the Saturday transition, local midnight and on returning to a background tab,
-including 23/25-hour DST days. Future weeks activate without another edit/deploy.
+Published caches are scoped to the database connection. Publishing and
+withdrawing content expire the affected group immediately (bulletins, settings,
+pages or editorial content). Manual revalidation clears all groups. Bulletins
+refresh on demand after an hour and the other groups after six hours. Menus
+and sitemap entries use small projections of public records.
+
+The bulletin key follows the public week. A failed refresh can leave a warm
+snapshot available. At the Saturday evening and Sunday handover, a failed read
+can also use the previous window if it already contains the new published
+week. This path and snapshots older than 75 minutes show a last-checked
+warning. A successful empty read takes precedence. Cold or evicted caches
+cannot guarantee availability.
+
+Poster expiry is inclusive of the local date. Open pages refresh at the
+Saturday transition and local midnight, including 23/25-hour DST days.
+Hidden tabs resume on return and refresh once if they crossed a deadline or
+were hidden for at least five minutes.
 
 Command-line imports write the database directly. Follow the [explicit cache
 refresh procedure](../operations.md#refresh-after-a-command-line-import)

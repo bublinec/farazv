@@ -18,6 +18,7 @@ import { getLocalDate, getPublicWeek } from "@/lib/calendar";
 import { getPreviewNow } from "@/lib/preview-date";
 import { editorialRecordPath } from "@/lib/record-routing";
 import { MassHero } from "@/components/home/MassHero";
+import { StaleSchedule } from "@/components/bulletin/StaleSchedule";
 import { DonationSection } from "@/components/home/DonationSection";
 import { SaintCharbelSection } from "@/components/home/SaintCharbelSection";
 import { HospitalMinistrySection } from "@/components/home/HospitalMinistrySection";
@@ -42,25 +43,18 @@ export default async function HomePage() {
   const now = getPreviewNow();
   const today = getLocalDate(now);
   const [settingsResult, bulletinResult, newsResult] = await Promise.allSettled(
-    [
-      getPublicSettings(),
-      getPublicBulletins(today),
-      getPublicActivePosts(today)
-    ]
+    [getPublicSettings(), getPublicBulletins(now), getPublicActivePosts(today)]
   );
   const addedServices = (await getPublicPageLinks()).filter(
     (page) => page.group === "service"
   );
   const settings =
     settingsResult.status === "fulfilled" ? settingsResult.value : null;
-  const publicWeek =
-    bulletinResult.status === "fulfilled"
-      ? getPublicWeek(
-          bulletinResult.value,
-          now,
-          settings?.regularSchedule ?? {}
-        )
-      : null;
+  const schedule =
+    bulletinResult.status === "fulfilled" ? bulletinResult.value : null;
+  const publicWeek = schedule
+    ? getPublicWeek(schedule.bulletins, now, settings?.regularSchedule ?? {})
+    : null;
   const days = publicWeek?.days;
   const permanentPostPaths = [
     editorialRecordPath("news", hospitalMinistry.serviceRosterSlug),
@@ -89,6 +83,9 @@ export default async function HomePage() {
         <section className="container section">
           <Unavailable title="Rozpis je dočasne nedostupný." />
         </section>
+      )}
+      {schedule?.staleSince !== undefined && (
+        <StaleSchedule checkedAt={schedule.staleSince} />
       )}
       {getLocalDate() < feedbackWelcomeEndsOn ? (
         <WelcomeFeedbackBanner />

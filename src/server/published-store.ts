@@ -16,7 +16,7 @@ import type {
   EditorialRecordKind,
   SettingsDocument
 } from "@/content/documents";
-import type { PageDocument } from "@/content/page-documents";
+import type { PageDocument, PublicPageLink } from "@/content/page-documents";
 import { postRecordKinds } from "@/content/posts";
 import { saintCharbel } from "@/content/saint-charbel";
 import type { CalendarDate } from "@/content/types";
@@ -47,6 +47,27 @@ export async function getPublishedSettings(): Promise<SettingsDocument | null> {
     .limit(1);
 
   return (row?.document as SettingsDocument | null) ?? null;
+}
+
+/** The layout only needs link text, never the full rich-text documents. */
+export async function getPublishedPageLinks(): Promise<PublicPageLink[]> {
+  const doc = contentRecords.published;
+  const rows = await getDb()
+    .select({
+      route: sql<string>`${doc}->>'route'`,
+      group: sql<PageDocument["group"]>`${doc}->>'group'`,
+      title: sql<string>`${doc}->>'title'`,
+      menuDescription: sql<string | null>`${doc}->>'menuDescription'`,
+      introduction: sql<string>`${doc}->>'introduction'`
+    })
+    .from(contentRecords)
+    .where(and(eq(contentRecords.kind, "page"), isNotNull(doc)))
+    .orderBy(contentRecords.createdAt, contentRecords.id);
+
+  return rows.map(({ menuDescription, introduction, ...link }) => ({
+    ...link,
+    description: menuDescription?.trim() || introduction
+  }));
 }
 
 /** All public sacrament/service page snapshots; there are only a few dozen. */
@@ -167,6 +188,23 @@ async function getEditorialSummaries(
     cover: row.cover || undefined,
     href: editorialRecordPath(row.kind as EditorialRecordKind, row.slug!)
   }));
+}
+
+export async function getPublishedSitemapEntries() {
+  return getDb()
+    .select({
+      kind: contentRecords.kind,
+      slug: contentRecords.publicSlug,
+      publishedAt: contentRecords.publishedAt
+    })
+    .from(contentRecords)
+    .where(
+      and(
+        isNotNull(contentRecords.published),
+        isNotNull(contentRecords.publicSlug),
+        inArray(contentRecords.kind, ["article", "news", "notice", "event"])
+      )
+    );
 }
 
 export async function getPublishedBulletins(today: CalendarDate) {

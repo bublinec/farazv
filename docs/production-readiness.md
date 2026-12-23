@@ -95,9 +95,10 @@ PDFs; this SEO pass does not recover or republish them. See
 
 ### 3. Monitoring, account access and real editor acceptance
 
-- Configure an external uptime check for the homepage and `/api/health`, with an
-  alert recipient and a documented response owner. The deployment smoke workflow
-  runs after releases; it does not detect every later outage.
+- Confirm delivery of GitHub Actions failure notifications to a named owner
+  for the [hourly bulletin check](operations.md#public-production-checks-and-search-ownership).
+  Check the homepage separately if broader coverage is needed. A frequent
+  `/api/health` probe queries PostgreSQL even while the public cache is warm.
 - Review Vercel, Neon and Cloudinary usage/error notifications and current plan
   suitability in their dashboards. No paid plans or billing changes were made.
 - Perform one real Google sign-in at `/admin`, sign-out and fresh sign-in, then

@@ -1334,3 +1334,25 @@ those authenticated actions were not performed by this verification.
   14/14; admin browser suite 27/27; public and accessibility 60 passes, one
   skip; production build. Checked at 390 and 1366 px with eight whole notices.
   Sharing from a physical phone has not been tried.
+
+### Public cache and bulletin availability · 23 December 2026
+
+- The bulletin key now follows the Saturday 20:00 changeover. Public writes
+  expire only the affected content group. Menus use a smaller published
+  projection, the sitemap reuses published records, and short tab switches
+  avoid a server refresh. Known missing assets skip the page layout.
+  See [architecture](architecture.md) and [monitoring](../operations.md#public-production-checks-and-search-ownership).
+- In a local production build with an isolated database, 10 warm homepage
+  requests, 10 bulletin requests and 10 missing images added zero scans of
+  `content_records` or its indexes. A subsequent health probe added one.
+  This measures warm reads only. Hosted savings depend on traffic and eviction.
+- With the test content table unavailable, the correct eight days survived
+  midnight and an overdue refresh. Saturday used the already published next
+  week. A week without a matching snapshot showed the unavailable state.
+  Recovery cleared the stale warning. No draft appeared in the HTML.
+- Verification passed with 138 unit checks (two opt-in skips), 8 database and
+  14 lector checks, 27 admin browser cases, 62 public and accessibility cases
+  (one skip), and the build on retry after the Next.js 16.4.3 upgrade warning.
+  The new monitor and nine-page smoke check passed against the existing
+  production release. Scheduled execution and notification delivery remain
+  unverified until the workflow is on the default branch.

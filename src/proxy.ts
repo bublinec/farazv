@@ -28,4 +28,8 @@ export function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: "/((?!api|_next).*)" };
+// Skip static asset folders and app icons without excluding dotted page slugs.
+export const config = {
+  matcher:
+    "/((?!(?:api|_next)(?:/|$)|(?:fonts|icons|images|media|static|cms)/|(?:favicon\\.ico|icon\\.png|apple-icon\\.png|apple-touch-icon(?:-precomposed)?\\.png|manifest\\.webmanifest)$).*)"
+};

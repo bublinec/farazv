@@ -67,12 +67,13 @@ are separate.
 ```sh
 npm run check                 # formatting, Next route types, TypeScript, unit/security tests
 npm run build
-npm run test:browser -- tests/browser/public.spec.ts tests/browser/static-content.spec.ts tests/browser/details.spec.ts tests/browser/seo.spec.ts
+npm run test:browser -- tests/browser/public.spec.ts tests/browser/static-content.spec.ts tests/browser/details.spec.ts tests/browser/seo.spec.ts tests/browser/asset-routing.spec.ts
 npm run test:accessibility
 npm run test:integration
 npm run test:lectors          # private PDFs, role boundaries and password sessions
 npm run test:admin
-npm run verify:production     # read-only health/SEO checks against the public site
+npm run verify:production     # public health, bulletin and SEO checks
+node scripts/verify-bulletin.ts  # check the live schedule alone, without a direct database probe
 ```
 
 `npm run format` applies the pinned formatter. `npm run typecheck` always generates
@@ -86,7 +87,7 @@ an owned compiled server instead:
 
 ```sh
 CONTENT_SOURCE=fixtures SITE_INDEXING_ENABLED=false PREVIEW_DATE=2026-10-31 npm run start -- --port 3103
-PLAYWRIGHT_BASE_URL=http://127.0.0.1:3103 PLAYWRIGHT_EXTERNAL_SERVER=1 npm run test:browser -- tests/browser/public.spec.ts tests/browser/static-content.spec.ts tests/browser/details.spec.ts tests/browser/seo.spec.ts
+PLAYWRIGHT_BASE_URL=http://127.0.0.1:3103 PLAYWRIGHT_EXTERNAL_SERVER=1 npm run test:browser -- tests/browser/public.spec.ts tests/browser/static-content.spec.ts tests/browser/details.spec.ts tests/browser/seo.spec.ts tests/browser/asset-routing.spec.ts
 ```
 
 Set `PLAYWRIGHT_OUTPUT_DIR` to a distinct directory when running suites concurrently.

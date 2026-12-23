@@ -21,6 +21,8 @@ import { editorialRecordPath } from "@/lib/record-routing";
 import * as store from "./published-store";
 import { ContentUnavailableError } from "./errors";
 import { builtInPageRoutes } from "./page-seed";
+import { publishedCacheOptions } from "./publication-cache";
+import { readBulletinWindow } from "./bulletin-cache";
 
 export function isFixtureMode() {
   return (
@@ -30,7 +32,9 @@ export function isFixtureMode() {
   );
 }
 
+// Start with a new namespace so entries from before the per-kind tags expire.
 const cacheNamespace = createHash("sha256")
+  .update("published-v2:")
   .update(process.env.DATABASE_URL || "unconfigured")
   .digest("hex")
   .slice(0, 16);
@@ -38,37 +42,52 @@ const cacheNamespace = createHash("sha256")
 const cachedSettings = unstable_cache(
   store.getPublishedSettings,
   ["parish-settings-v1", cacheNamespace],
-  { tags: ["parish-published"], revalidate: 300 }
+  publishedCacheOptions("settings")
 );
 
 const cachedPage = unstable_cache(
   store.getPublishedEditorialPage,
   ["parish-editorial-v6", cacheNamespace],
-  { tags: ["parish-published"], revalidate: 300 }
+  publishedCacheOptions("article")
 );
 
 const cachedEntry = unstable_cache(
   store.getPublishedEntry,
   ["parish-entry-v3", cacheNamespace],
-  { tags: ["parish-published"], revalidate: 300 }
+  publishedCacheOptions("article")
 );
 
 const cachedActivePosts = unstable_cache(
   store.getPublishedActivePosts,
   ["parish-active-posts-v2", cacheNamespace],
-  { tags: ["parish-published"], revalidate: 300 }
+  publishedCacheOptions("news")
 );
 
 const cachedBulletins = unstable_cache(
-  store.getPublishedBulletins,
-  ["parish-bulletins-v2", cacheNamespace],
-  { tags: ["parish-published"], revalidate: 300 }
+  async (monday: CalendarDate) => ({
+    bulletins: await store.getPublishedBulletins(monday),
+    checkedAt: Date.now()
+  }),
+  ["parish-bulletins-v3", cacheNamespace],
+  publishedCacheOptions("bulletin")
 );
 
 const cachedPages = unstable_cache(
   store.getPublishedPages,
   ["parish-pages-v1", cacheNamespace],
-  { tags: ["parish-published"], revalidate: 300 }
+  publishedCacheOptions("page")
+);
+
+const cachedPageLinks = unstable_cache(
+  store.getPublishedPageLinks,
+  ["parish-page-links-v1", cacheNamespace],
+  publishedCacheOptions("page")
+);
+
+export const getPublicSitemapEntries = unstable_cache(
+  store.getPublishedSitemapEntries,
+  ["parish-sitemap-v1", cacheNamespace],
+  publishedCacheOptions("article")
 );
 
 async function read<T>(operation: () => Promise<T>): Promise<T> {
@@ -184,9 +203,14 @@ export const getPublicEntry = cache(
   }
 );
 
-export async function getPublicBulletins(today: CalendarDate) {
-  if (isFixtureMode()) return fixtures.getFixtureBulletins(today);
-  return read(() => cachedBulletins(today));
+export async function getPublicBulletins(now: Date) {
+  if (isFixtureMode()) {
+    return readBulletinWindow(now, async (monday) => ({
+      bulletins: fixtures.getFixtureBulletins(monday),
+      checkedAt: now.getTime()
+    }));
+  }
+  return read(() => readBulletinWindow(now, cachedBulletins));
 }
 
 /**
@@ -209,15 +233,16 @@ export async function getPublicPage(route: string) {
 }
 
 /** Pages added in the administration, for menus, homepage cards and sitemap. */
-export async function getPublicPageLinks(): Promise<PublicPageLink[]> {
-  const builtInRoutes = builtInPageRoutes();
+export const getPublicPageLinks = cache(async (): Promise<PublicPageLink[]> => {
+  if (isFixtureMode() || !process.env.DATABASE_URL) return [];
 
-  return (await getPublicPages())
-    .filter((page) => !builtInRoutes.has(page.route))
-    .map((page) => ({
-      route: page.route,
-      group: page.group,
-      title: page.title,
-      description: page.menuDescription?.trim() || page.introduction
-    }));
-}
+  try {
+    const builtInRoutes = builtInPageRoutes();
+    return (await cachedPageLinks()).filter(
+      (page) => !builtInRoutes.has(page.route)
+    );
+  } catch {
+    console.error("Published navigation unavailable; using built-in links");
+    return [];
+  }
+});

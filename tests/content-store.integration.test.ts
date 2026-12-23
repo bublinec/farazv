@@ -12,9 +12,12 @@ import {
   updateRecord
 } from "../src/server/content-store";
 import {
+  getPublishedBulletins,
   getPublishedEntry,
+  getPublishedPageLinks,
   getPublishedPages,
-  getPublishedSettings
+  getPublishedSettings,
+  getPublishedSitemapEntries
 } from "../src/server/published-store";
 import {
   createPage,
@@ -141,6 +144,7 @@ test(
             entry(record, "snapshot-contract"),
             "save"
           );
+          assert.deepEqual(await getPublishedSitemapEntries(), []);
           assert.equal(
             await getPublishedEntry("article", "snapshot-contract"),
             null
@@ -155,6 +159,13 @@ test(
             "article",
             "snapshot-contract"
           );
+          assert.deepEqual(await getPublishedSitemapEntries(), [
+            {
+              kind: "article",
+              slug: "snapshot-contract",
+              publishedAt: record.publishedAt
+            }
+          ]);
           record = await updateRecord(
             record.id,
             record.version,
@@ -212,6 +223,7 @@ test(
             { ...record.draft, title: "Private revision after unpublishing" },
             "save"
           );
+          assert.deepEqual(await getPublishedSitemapEntries(), []);
           assert.equal(
             await getPublishedEntry("article", "snapshot-contract"),
             null
@@ -378,6 +390,12 @@ test(
             "08:00"
           );
           const nextWeek = await createRecord("bulletin", "2030-01-14");
+          assert.deepEqual(
+            (await getPublishedBulletins("2030-01-14")).map((b) => b.weekStart),
+            ["2030-01-07"],
+            "the previous Sunday is available but the upcoming draft stays private"
+          );
+          assert.deepEqual(await getPublishedBulletins("2030-01-21"), []);
           assert.equal(
             (nextWeek.draft as BulletinDocument).days[0].masses[0].time,
             "08:00"
@@ -608,6 +626,7 @@ test(
             { actor: editor }
           );
           assert.equal(saved.published, null);
+          assert.deepEqual(await getPublishedPageLinks(), []);
           assert.deepEqual(
             await getPublishedPages(),
             [],
@@ -625,6 +644,14 @@ test(
             (await getPublishedPages())[0].title,
             "Sviatosť krstu – upravené"
           );
+          assert.deepEqual(await getPublishedPageLinks(), [
+            {
+              route: edited.route,
+              title: edited.title,
+              group: edited.group,
+              description: edited.menuDescription?.trim() || edited.introduction
+            }
+          ]);
 
           await assert.rejects(
             updateRecord(
