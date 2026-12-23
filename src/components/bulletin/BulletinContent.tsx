@@ -1,5 +1,4 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
 import type { BulletinDocument } from "@/content/documents";
 import { bulletinPendingMessage } from "@/content/bulletin-messages";
 import type { CalendarDate, ScheduleDay } from "@/content/types";
@@ -16,7 +15,6 @@ export function BulletinContent({
   bulletin,
   phone,
   fixture = false,
-  todayNotice,
   scrollToTodayOnMobile = false
 }: {
   days: ScheduleDay[];
@@ -24,7 +22,6 @@ export function BulletinContent({
   bulletin?: Pick<BulletinDocument, "announcements" | "donations">;
   phone?: string;
   fixture?: boolean;
-  todayNotice?: ReactNode;
   scrollToTodayOnMobile?: boolean;
 }) {
   const donations =
@@ -39,7 +36,6 @@ export function BulletinContent({
             key={`${days[0]?.date}:${today}`}
             days={days}
             today={today}
-            todayNotice={todayNotice}
             scrollToTodayOnMobile={scrollToTodayOnMobile}
           />
           <aside className={styles.aside}>

@@ -52,21 +52,10 @@ export default async function BulletinPage() {
     now,
     settings?.regularSchedule ?? {}
   );
-  const notice =
-    today === "2026-12-23" ? (
-      <div className={styles.notice} role="note" data-nosnippet="">
-        <strong>Ospravedlňujeme sa za výpadok farských oznamov.</strong> Pre
-        vysokú návštevnosť sme zvýšili kapacitu stránky. Ak niečo nefunguje,{" "}
-        <a href="mailto:jurajbublinec@gmail.com?subject=Farsk%C3%A9%20oznamy">
-          napíšte nám, prosím
-        </a>
-        . Pomôžete nám tak problém odhaliť skôr.
-      </div>
-    ) : null;
+  const showNotice = today === "2026-12-23";
 
   return (
     <>
-      {notice && <div className={styles.topNotice}>{notice}</div>}
       <PageHero
         route="/farnost/farske-oznamy"
         title="Farské oznamy"
@@ -74,16 +63,30 @@ export default async function BulletinPage() {
         image={aerialImage}
         compact
       />
+      {showNotice && (
+        <div className={styles.notice} role="note" data-nosnippet="">
+          <div className="container">
+            <p>
+              <strong>Ospravedlňujeme sa,</strong> že pri vysokej návštevnosti
+              neboli farské oznamy dostupné – kapacitu stránky sme už zvýšili.
+            </p>
+            <p>
+              Ak v budúcnosti narazíte na problém,{" "}
+              <a href="mailto:jurajbublinec@gmail.com?subject=Farsk%C3%A9%20oznamy">
+                napíšte nám, prosím
+              </a>
+              , aby sme ho mohli čo najskôr vyriešiť.
+            </p>
+          </div>
+        </div>
+      )}
       <BulletinContent
         days={days}
         today={today}
         bulletin={bulletin as BulletinDocument | undefined}
         phone={settings?.phone}
         fixture={isFixtureMode()}
-        todayNotice={
-          notice && <div className={styles.mobileNotice}>{notice}</div>
-        }
-        scrollToTodayOnMobile
+        scrollToTodayOnMobile={!showNotice}
       />
 
       {settings ? (
