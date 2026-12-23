@@ -1140,4 +1140,84 @@ test.describe("Local authenticated editorial administration", () => {
       expect(sizes.content).toBeLessThanOrEqual(sizes.viewport);
     }
   });
+
+  test("weekly pictures are drawn from a saved bulletin without changing it", async ({
+    page
+  }) => {
+    const weekStart = "2031-12-22";
+    const record = await create(page.request, "bulletin", weekStart);
+    const saved = await write(page.request, record, {
+      ...record.draft,
+      days: Array.from({ length: 7 }, (_, index) => ({
+        date: addDays(weekStart, index),
+        liturgy: `Skúšobný deň ${index + 1}`,
+        status: "scheduled",
+        masses: [
+          { time: "06:30", celebrant: "Farár", intention: "Za farnosť" },
+          { time: "18:00" }
+        ]
+      })),
+      announcements: [
+        "Prvý **oznam**.",
+        `Druhý oznam. ${"Ďalšia veta oznamu. ".repeat(20)}`.trim()
+      ]
+    });
+
+    await page.goto(`/admin/records/${record.id}/grafika`);
+    await expect(
+      page.getByRole("img", { name: "Náhľad: Sväté omše PO – ŠT" })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("img", { name: "Náhľad: Oznamy 01 – 02" })
+    ).toBeVisible();
+    await expect(page.getByLabel("Oznam 1", { exact: true })).toHaveValue(
+      "Prvý oznam."
+    );
+
+    const check = page.getByRole("region", {
+      name: "Kontrola pred stiahnutím"
+    });
+    await expect(check.getByText("Chýba kňaz a úmysel.")).toHaveCount(7);
+
+    // Christmas Day is marked by itself; the editor may change any day.
+    await expect(page.getByLabel(/25\. 12\./)).toHaveValue("obligation");
+    await page.getByLabel(/22\. 12\./).selectOption("solemnity");
+
+    const second = page.getByLabel("Oznam 2", { exact: true });
+    const short = await second.inputValue();
+    await page.getByRole("button", { name: "Vrátiť celé texty" }).click();
+    expect((await second.inputValue()).length).toBeGreaterThan(short.length);
+    await page.getByRole("button", { name: "Skrátiť dlhé oznamy" }).click();
+    await expect(second).toHaveValue(short);
+
+    await page.getByLabel("Oznam 1", { exact: true }).fill("Skrátený oznam.");
+    await page.getByRole("button", { name: "Prekresliť obrázky" }).click();
+    const link = page.getByRole("link", { name: /Stiahnuť · Oznamy/ });
+    await expect(link).toHaveAttribute(
+      "download",
+      "oznamy-2031-12-22-story-1.png"
+    );
+
+    await expect(page.getByRole("img", { name: /Náhľad: Úmysly/ })).toHaveCount(
+      0
+    );
+    await expect(page.getByRole("radio")).toHaveCount(0);
+
+    const current = await page.request.get(`/api/admin/records/${record.id}`);
+    const after = await current.json();
+    expect(after.version).toBe(saved.version);
+    expect(after.draft.announcements).toEqual(saved.draft.announcements);
+
+    const foreign = await page.request.post("/api/admin/bulletins/graphics", {
+      headers: { Origin: "https://example.test" },
+      data: { id: record.id, format: "story", announcements: [], index: 0 }
+    });
+    expect(foreign.status()).toBe(403);
+    await expect(link).toBeVisible();
+    if (process.env.GRAPHICS_SCREENSHOT)
+      await page.screenshot({
+        path: process.env.GRAPHICS_SCREENSHOT,
+        fullPage: true
+      });
+  });
 });

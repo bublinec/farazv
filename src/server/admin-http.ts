@@ -16,7 +16,10 @@ export async function adminResponse(
 ) {
   try {
     const identity = await assertEditorRequest(request);
-    return Response.json(await operation(identity), {
+    const result = await operation(identity);
+    // Generated files already carry their own private headers.
+    if (result instanceof Response) return result;
+    return Response.json(result, {
       status,
       headers: PRIVATE_RESPONSE_HEADERS
     });

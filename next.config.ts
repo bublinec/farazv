@@ -13,6 +13,9 @@ const config: NextConfig = {
   serverExternalPackages: ["word-extractor"],
   // Binary extraction runs in an isolated worker with native package resolution.
   outputFileTracingIncludes: {
+    "/api/admin/bulletins/graphics": [
+      "./src/server/bulletin-graphics/assets/**/*"
+    ],
     "/api/admin/bulletins/import": [
       "./node_modules/word-extractor/**/*",
       "./node_modules/saxes/**/*",

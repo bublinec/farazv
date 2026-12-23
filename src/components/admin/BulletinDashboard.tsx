@@ -185,12 +185,24 @@ export function BulletinDashboard() {
                 ) : null}
               </div>
               {record ? (
-                <Link
-                  href={`/admin/records/${encodeURIComponent(record.id)}`}
-                  className={styles.secondary}
-                >
-                  {preparation.filled ? "Upraviť" : "Doplniť"}
-                </Link>
+                <div className={weekly.weekActions}>
+                  <Link
+                    href={`/admin/records/${encodeURIComponent(record.id)}`}
+                    className={styles.secondary}
+                  >
+                    {preparation.filled ? "Upraviť" : "Doplniť"}
+                  </Link>
+                  {preparation.filled ? (
+                    <Link
+                      href={`/admin/records/${encodeURIComponent(
+                        record.id
+                      )}/grafika`}
+                      className={styles.quietLink}
+                    >
+                      Grafika na siete
+                    </Link>
+                  ) : null}
+                </div>
               ) : (
                 <button
                   type="button"
