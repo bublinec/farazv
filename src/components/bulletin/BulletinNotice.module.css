@@ -13,19 +13,10 @@
   margin-block: 0;
 }
 
-.notice strong,
-.notice a {
-  font-weight: 600;
-}
-
 @media (max-width: 800px) {
   .notice {
     font-size: 0.85rem;
     text-align: left;
     text-wrap: pretty;
-  }
-
-  .notice p + p {
-    margin-top: 4px;
   }
 }

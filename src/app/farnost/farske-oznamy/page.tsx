@@ -13,7 +13,6 @@ import { PageHero } from "@/components/ui/PageHero";
 import { BulletinContent } from "@/components/bulletin/BulletinContent";
 import { DonationSection } from "@/components/home/DonationSection";
 import { StaleSchedule } from "@/components/bulletin/StaleSchedule";
-import styles from "@/components/bulletin/BulletinNotice.module.css";
 
 export const dynamic = "force-dynamic";
 export const metadata = pageMetadata({
@@ -53,8 +52,6 @@ export default async function BulletinPage() {
     now,
     settings?.regularSchedule ?? {}
   );
-  const showNotice =
-    today === "2026-12-23" && schedule.staleSince === undefined;
 
   return (
     <>
@@ -65,23 +62,6 @@ export default async function BulletinPage() {
         image={aerialImage}
         compact
       />
-      {showNotice && (
-        <div className={styles.notice} role="note" data-nosnippet="">
-          <div className="container">
-            <p>
-              <strong>Ospravedlňujeme sa,</strong> že farské oznamy neboli kvôli
-              vysokej návštevnosti dostupné – kapacitu stránky sme už zvýšili.
-            </p>
-            <p>
-              Ak v budúcnosti narazíte na problém,{" "}
-              <a href="mailto:jurajbublinec@gmail.com?subject=Farsk%C3%A9%20oznamy">
-                napíšte nám, prosím
-              </a>
-              , aby sme ho mohli čo najskôr vyriešiť.
-            </p>
-          </div>
-        </div>
-      )}
       {schedule.staleSince !== undefined && (
         <StaleSchedule checkedAt={schedule.staleSince} />
       )}
@@ -91,7 +71,7 @@ export default async function BulletinPage() {
         bulletin={bulletin as BulletinDocument | undefined}
         phone={settings?.phone}
         fixture={isFixtureMode()}
-        scrollToTodayOnMobile={!showNotice && schedule.staleSince === undefined}
+        scrollToTodayOnMobile={schedule.staleSince === undefined}
       />
 
       {settings ? (

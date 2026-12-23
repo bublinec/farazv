@@ -1299,11 +1299,9 @@ those authenticated actions were not performed by this verification.
 
 ### Farské oznamy recovery notice · 23 December 2026
 
-- The public bulletin shows an apology and technical support email link on
-  23 December only, using the existing Bratislava date and midnight refresh.
-  The revised notice sits directly below the hero at all screen sizes. The
-  mobile jump to today resumes after the notice expires. Links to specific
-  days and announcements still use their anchors.
+- The temporary apology and support email link appeared below the hero on
+  23 December. They were removed later that day, restoring the mobile jump
+  to today for current schedules. The stale schedule warning remains separate.
 - Checked the fixture build on 23 and 24 December at 320, 390, 800, 801 and
   1440 px. The notice appeared only on the 23rd. Formatting, types, 104 unit
   tests and three scroll and anchor checks passed. Two opt-in tests skipped.
