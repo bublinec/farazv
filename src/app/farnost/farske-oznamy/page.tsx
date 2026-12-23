@@ -67,8 +67,8 @@ export default async function BulletinPage() {
         <div className={styles.notice} role="note" data-nosnippet="">
           <div className="container">
             <p>
-              <strong>Ospravedlňujeme sa,</strong> že pri vysokej návštevnosti
-              neboli farské oznamy dostupné – kapacitu stránky sme už zvýšili.
+              <strong>Ospravedlňujeme sa,</strong> že farské oznamy neboli kvôli
+              vysokej návštevnosti dostupné – kapacitu stránky sme už zvýšili.
             </p>
             <p>
               Ak v budúcnosti narazíte na problém,{" "}
