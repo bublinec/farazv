@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { CalendarDate, ScheduleDay } from "@/content/types";
 import { formatDate } from "@/lib/calendar";
 import { splitLiturgy } from "@/lib/liturgy-day";
@@ -10,10 +10,12 @@ import styles from "./WeeklySchedule.module.css";
 export function WeeklySchedule({
   days,
   today,
+  todayNotice,
   scrollToTodayOnMobile = false
 }: {
   days: ScheduleDay[];
   today: CalendarDate;
+  todayNotice?: ReactNode;
   scrollToTodayOnMobile?: boolean;
 }) {
   const initialDay = days.some((day) => day.date === today)
@@ -158,6 +160,7 @@ export function WeeklySchedule({
               aria-labelledby={`day-heading-${day.date}`}
               tabIndex={-1}
             >
+              {day.date === today && todayNotice}
               <h3 id={`day-heading-${day.date}`}>
                 <button
                   type="button"

@@ -12,6 +12,7 @@ import { getPreviewNow } from "@/lib/preview-date";
 import { PageHero } from "@/components/ui/PageHero";
 import { BulletinContent } from "@/components/bulletin/BulletinContent";
 import { DonationSection } from "@/components/home/DonationSection";
+import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
 export const metadata = pageMetadata({
@@ -51,8 +52,21 @@ export default async function BulletinPage() {
     now,
     settings?.regularSchedule ?? {}
   );
+  const notice =
+    today === "2026-12-23" ? (
+      <div className={styles.notice} role="note" data-nosnippet="">
+        <strong>Ospravedlňujeme sa za výpadok farských oznamov.</strong> Pre
+        vysokú návštevnosť sme zvýšili kapacitu stránky. Ak niečo nefunguje,{" "}
+        <a href="mailto:jurajbublinec@gmail.com?subject=Farsk%C3%A9%20oznamy">
+          napíšte nám, prosím
+        </a>
+        . Pomôžete nám tak problém odhaliť skôr.
+      </div>
+    ) : null;
+
   return (
     <>
+      {notice && <div className={styles.topNotice}>{notice}</div>}
       <PageHero
         route="/farnost/farske-oznamy"
         title="Farské oznamy"
@@ -66,6 +80,9 @@ export default async function BulletinPage() {
         bulletin={bulletin as BulletinDocument | undefined}
         phone={settings?.phone}
         fixture={isFixtureMode()}
+        todayNotice={
+          notice && <div className={styles.mobileNotice}>{notice}</div>
+        }
         scrollToTodayOnMobile
       />
 

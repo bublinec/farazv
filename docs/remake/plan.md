@@ -1296,3 +1296,14 @@ those authenticated actions were not performed by this verification.
   build succeeded using its documented retry, without changing dependencies.
   The advisory remains an outstanding framework security update; no external
   dependency audit or upgrade was run for this content correction.
+
+### Farské oznamy recovery notice · 23 December 2026
+
+- The public bulletin shows an apology and technical support email link on
+  23 December only, using the existing Bratislava date and midnight refresh.
+  Desktop visitors see it below navigation. On mobile it appears above
+  today's Masses so the existing scroll behavior keeps it visible.
+- Checked the fixture build on 23 and 24 December at 320, 390, 800, 801 and
+  1440 px. The notice appeared only on the 23rd. Formatting, types, 104 unit
+  tests and three scroll and anchor checks passed. Two opt-in tests skipped.
+  The local build passed on retry after the existing Next.js advisory.

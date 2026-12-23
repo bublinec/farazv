@@ -1,0 +1,44 @@
+.topNotice {
+  background: var(--paper);
+  border-bottom: 1px solid var(--gold);
+}
+
+.notice {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 12px 24px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--blue-deep);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.notice strong,
+.notice a {
+  font-weight: 600;
+}
+
+.mobileNotice {
+  display: none;
+}
+
+/* The mobile schedule opens at today's row, below the page header. */
+@media (max-width: 800px) {
+  .topNotice {
+    display: none;
+  }
+
+  .mobileNotice {
+    display: block;
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .notice {
+    padding: 12px 14px;
+    font-size: 0.85rem;
+    text-align: left;
+    text-wrap: pretty;
+  }
+}
