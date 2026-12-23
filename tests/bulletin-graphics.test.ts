@@ -134,6 +134,18 @@ test("a short notice moves next to a long one instead of standing alone", () => 
   );
 });
 
+test("whole notices of a full week stay readable, however many stories they need", () => {
+  const texts = [420, 520, 380, 610, 450, 340, 560, 480].map((length, index) =>
+    `Oznam ${index + 1} ${"celé slovo ".repeat(Math.ceil(length / 11))}`.trim()
+  );
+  const pages = paginateNotices(texts);
+  const drawn = pages.flatMap((page) => page.notices.map(({ text }) => text));
+  assert.ok(pages.length > 4);
+  assert.deepEqual([...drawn].sort(), [...texts].sort());
+  assert.ok(drawn.every((text) => !text.includes("…")));
+  assert.ok(pages.every(({ fontSize }) => fontSize >= 38));
+});
+
 test("a place written as the intention is shown next to its time", () => {
   const days = bulletin.days.map((day) => ({
     ...day,

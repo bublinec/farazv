@@ -94,7 +94,8 @@ const CONTINUES_HEIGHT = 68;
 const NOTICE_LINE_WIDTH = 880;
 const NOTICE_LINE_HEIGHT = 1.3;
 const CARD_CHROME = 134;
-const NOTICE_FONT_SIZES = { min: 34, comfortable: 40, shared: 46, alone: 56 };
+/** Readable text matters more than fewer stories; whole notices always fit. */
+const NOTICE_FONT_SIZES = { min: 38, comfortable: 42, shared: 46, alone: 56 };
 const CARD_GAP = 20;
 
 /** Notices are Markdown; pictures need the same words without the markup. */

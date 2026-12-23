@@ -1321,3 +1321,16 @@ those authenticated actions were not performed by this verification.
   screens without horizontal overflow. The production build passed on retry
   after the existing Next.js 16.4.3 security advisory, which still needs an
   upgrade. Not checked with a live Google login or on a physical phone.
+
+### Clearer social pictures with whole notices · 23 December 2026
+
+- Notices are no longer shortened by default. They use as many stories as they
+  need, with a minimum text size of 38 px instead of 34 px. Shortening, leaving
+  a notice out and rewording stay optional and never change the bulletin.
+- The screen puts pictures first, grouped by Masses and notices, with a large
+  preview, one button for all downloads and sharing on phones that support it.
+  Edits redraw only the changed pictures. The check is a one-line summary.
+- Verification: npm check 127 passes, two opt-in skips; integration 8/8; lector
+  14/14; admin browser suite 27/27; public and accessibility 60 passes, one
+  skip; production build. Checked at 390 and 1366 px with eight whole notices.
+  Sharing from a physical phone has not been tried.

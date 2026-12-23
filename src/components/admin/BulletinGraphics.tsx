@@ -1,39 +1,70 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { CalendarDate, ScheduleDay } from "@/content/types";
+import { Icon } from "@/components/ui/Icon";
 import {
   GRAPHIC_FORMATS,
   OFFERED_FORMATS,
-  MAX_NOTICE_LENGTH,
   buildGraphicSlides,
   formatGraphicDays,
   formatGraphicWeek,
   graphicFilename,
   hasAnnouncementPictures,
-  shortenNotice,
-  type GraphicFormat
+  type GraphicFormat,
+  type GraphicSlide
 } from "@/lib/bulletin-graphics";
-import { checkBulletin } from "@/lib/bulletin-check";
-import { formatDate } from "@/lib/calendar";
+import { checkBulletin, type BulletinFinding } from "@/lib/bulletin-check";
+import { suggestFeast, type FeastChoice } from "@/lib/feast-days";
+import { GraphicFeasts } from "./GraphicFeasts";
 import {
-  FEAST_LABELS,
-  suggestFeast,
-  type Feast,
-  type FeastChoice
-} from "@/lib/feast-days";
-import { readAdminJson } from "./admin-api";
+  GraphicNotices,
+  isNoticeTooLong,
+  type NoticeDraft
+} from "./GraphicNotices";
+import { GraphicViewer } from "./GraphicViewer";
+import { useGraphicPictures } from "./hooks/useGraphicPictures";
 import styles from "./Admin.module.css";
 import graphics from "./BulletinGraphics.module.css";
 
-interface Picture {
-  url: string;
-  filename: string;
-  label: string;
+/** Typing pauses this long before the pictures follow. */
+const REDRAW_DELAY = 700;
+
+const GROUPS: { kind: GraphicSlide["kind"]; label: string }[] = [
+  { kind: "masses", label: "Sväté omše" },
+  { kind: "intentions", label: "Úmysly" },
+  { kind: "announcements", label: "Oznamy" }
+];
+
+function slideLabel(slide: GraphicSlide): string {
+  if (slide.kind === "masses")
+    return `Sväté omše ${formatGraphicDays(slide.days)}`;
+  if (slide.kind === "intentions")
+    return `Úmysly ${formatGraphicDays(slide.days)}`;
+
+  const numbers = [
+    slide.notices[0].number,
+    slide.notices[slide.notices.length - 1].number
+  ];
+  const continued =
+    slide.notices.length === 1 && slide.notices[0].continued
+      ? " · pokračovanie"
+      : "";
+  return `Oznamy ${[...new Set(numbers)].join(" – ")}${continued}`;
 }
 
-/** Shortened wording lives only here; the saved bulletin is never changed. */
+function pictureCount(count: number): string {
+  if (count === 1) return "1 obrázok";
+  return `${count} ${count > 1 && count < 5 ? "obrázky" : "obrázkov"}`;
+}
+
+function drawnTexts(notices: readonly NoticeDraft[]): string[] {
+  // Empty texts keep the positions; the pictures leave them out.
+  return notices.map(({ included, text }) => (included ? text : ""));
+}
+
+/** Changes here shape only the pictures; the saved bulletin is never changed. */
 export function BulletinGraphics({
   id,
   weekStart,
@@ -49,105 +80,67 @@ export function BulletinGraphics({
   const [feasts, setFeasts] = useState<FeastChoice[]>(() =>
     days.map(suggestFeast)
   );
-  const [texts, setTexts] = useState(() => announcements.map(shortenNotice));
-  const [drawnTexts, setDrawnTexts] = useState(texts);
-  const [pictures, setPictures] = useState<Picture[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [notices, setNotices] = useState<NoticeDraft[]>(() =>
+    announcements.map((text) => ({ text, included: true }))
+  );
+  const [texts, setTexts] = useState(() => drawnTexts(notices));
+  const [viewed, setViewed] = useState<number | null>(null);
   const announced = hasAnnouncementPictures(format);
-  const findings = checkBulletin(weekStart, days, announcements);
-  const tooLong = texts.some((text) => text.trim().length > MAX_NOTICE_LENGTH);
-  const blocked =
-    announced &&
-    drawnTexts.some((text) => text.trim().length > MAX_NOTICE_LENGTH);
-  const changed = announced && texts !== drawnTexts;
+  const findings = useMemo(
+    () => checkBulletin(weekStart, days, announcements),
+    [announcements, days, weekStart]
+  );
 
   useEffect(() => {
-    if (blocked) return;
-    const controller = new AbortController();
-    const urls: string[] = [];
-    setPictures([]);
-    setError("");
-    setLoading(true);
+    if (notices.some(isNoticeTooLong)) return;
+    const next = drawnTexts(notices);
+    if (next.every((text, index) => text === texts[index])) return;
 
-    async function draw() {
-      const slides = buildGraphicSlides({ days }, drawnTexts, format, feasts);
-      // One at a time keeps the shared server responsive.
-      for (const [index, slide] of slides.entries()) {
-        const response = await fetch("/api/admin/bulletins/graphics", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            id,
-            format,
-            announcements: announced ? drawnTexts : [],
-            feasts,
-            index
-          }),
-          signal: controller.signal
-        });
-        if (!response.ok) {
-          await readAdminJson(response, "Obrázok sa nepodarilo vytvoriť.");
-          return;
-        }
-        const blob = await response.blob();
-        if (controller.signal.aborted) return;
-        const url = URL.createObjectURL(blob);
-        urls.push(url);
-        setPictures((current) => [
-          ...current,
-          {
-            url,
-            filename: graphicFilename(weekStart, format, slides, index),
-            label:
-              slide.kind === "masses"
-                ? `Sväté omše ${formatGraphicDays(slide.days)}`
-                : slide.kind === "intentions"
-                ? `Úmysly ${formatGraphicDays(slide.days)}`
-                : `Oznamy ${[
-                    ...new Set([
-                      slide.notices[0].number,
-                      slide.notices[slide.notices.length - 1].number
-                    ])
-                  ].join(" – ")}`
-          }
-        ]);
-      }
-    }
+    const timer = setTimeout(() => setTexts(next), REDRAW_DELAY);
+    return () => clearTimeout(timer);
+  }, [notices, texts]);
 
-    draw()
-      .catch((cause) => {
-        if (!controller.signal.aborted)
-          setError(
-            cause instanceof Error
-              ? cause.message
-              : "Obrázky sa nepodarilo vytvoriť."
-          );
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => {
-      controller.abort();
-      urls.forEach((url) => URL.revokeObjectURL(url));
-    };
-  }, [announced, blocked, days, drawnTexts, feasts, format, id, weekStart]);
+  const slides = useMemo(
+    () => buildGraphicSlides({ days }, texts, format, feasts),
+    [days, feasts, format, texts]
+  );
+  const { pictures, error, retry } = useGraphicPictures({
+    id,
+    format,
+    slides,
+    announcements: texts,
+    feasts
+  });
+  const items = slides.map((slide, index) => ({
+    kind: slide.kind,
+    label: slideLabel(slide),
+    filename: graphicFilename(weekStart, format, slides, index),
+    url: pictures[index]?.url,
+    blob: pictures[index]?.blob
+  }));
+  const ready = items.filter((item) => item.url).length;
+  const complete = items.length > 0 && ready === items.length;
+  const { width, height } = GRAPHIC_FORMATS[format];
 
   return (
-    <div className={styles.dashboard}>
-      <div className={styles.heading}>
-        <h1>Grafika na siete</h1>
-        <Link
-          href={`/admin/records/${encodeURIComponent(id)}`}
-          className={styles.quietLink}
-        >
-          Späť na oznamy
-        </Link>
-      </div>
-      <p>
-        Týždeň {formatGraphicWeek(weekStart)}. Obrázky vychádzajú z uložených
-        oznamov, aj keď ešte nie sú zverejnené.
-      </p>
+    <div>
+      <header className={graphics.header}>
+        <div>
+          <Link
+            href={`/admin/records/${encodeURIComponent(id)}`}
+            className={styles.hint}
+          >
+            ← Späť na oznamy
+          </Link>
+          <h1>Grafika na siete</h1>
+          <p>
+            {formatGraphicWeek(weekStart)} · {pictureCount(items.length)}
+          </p>
+        </div>
+        <SavePictures items={items} complete={complete} />
+      </header>
+
+      <GraphicCheck findings={findings} editorHref={`/admin/records/${id}`} />
 
       {OFFERED_FORMATS.length > 1 ? (
         <fieldset className={graphics.formats}>
@@ -167,194 +160,230 @@ export function BulletinGraphics({
         </fieldset>
       ) : null}
 
-      <section aria-labelledby="graphic-check">
-        <h2 id="graphic-check">Kontrola pred stiahnutím</h2>
-        {findings.length ? (
-          <>
-            {(["problem", "note"] as const).map((level) => {
-              const list = findings.filter((entry) => entry.level === level);
-              return list.length ? (
-                <div
-                  key={level}
-                  className={graphics.findings}
-                  data-level={level}
-                >
-                  <h3>
-                    {level === "problem" ? "Treba opraviť" : "Pozrite si"} (
-                    {list.length})
-                  </h3>
-                  <ul>
-                    {list.map((entry, index) => (
-                      <li key={index}>
-                        <strong>{entry.where}</strong> – {entry.message}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null;
-            })}
-            <p className={styles.hint}>
-              Chyby opravte v oznamoch, zmenia sa aj na webe. Obrázky sa dajú
-              stiahnuť aj bez opravy.
-            </p>
-          </>
-        ) : (
-          <p>Všetko je vyplnené.</p>
-        )}
-      </section>
-
-      <section aria-labelledby="graphic-feasts">
-        <h2 id="graphic-feasts">Sviatky v týždni</h2>
-        <p className={styles.hint}>
-          Prikázané sviatky a slávnosti sa označia samy. Tu ich môžete zmeniť,
-          na webe sa nič nezmení.
-        </p>
-        <div className={graphics.feasts}>
-          {days.map((day, index) => (
-            <div className={styles.field} key={day.date}>
-              <label htmlFor={`feast-${index}`}>
-                {formatDate(day.date, { weekday: "long" })}
-              </label>
-              <select
-                id={`feast-${index}`}
-                value={feasts[index]}
-                onChange={(event) =>
-                  setFeasts(
-                    feasts.map((feast, position) =>
-                      position === index
-                        ? (event.target.value as FeastChoice)
-                        : feast
-                    )
-                  )
-                }
-              >
-                <option value="">Bežný deň</option>
-                {(Object.keys(FEAST_LABELS) as Feast[]).map((feast) => (
-                  <option key={feast} value={feast}>
-                    {FEAST_LABELS[feast]}
-                  </option>
-                ))}
-              </select>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {announced ? (
-        <section aria-labelledby="graphic-texts">
-          <h2 id="graphic-texts">Texty oznamov</h2>
-          <p className={styles.hint}>
-            Dlhé oznamy sú tu skrátené, celé ostávajú na webe. Text môžete
-            upraviť. Prázdny oznam sa vynechá. Oznamy sa na story poskladajú
-            podľa dĺžky.
+      <div className={graphics.workspace}>
+        <div aria-busy={!complete && !error}>
+          <p className="srOnly" role="status">
+            {complete
+              ? `Hotovo, ${pictureCount(items.length)}.`
+              : error
+              ? ""
+              : "Kreslím obrázky…"}
           </p>
-          <div className={graphics.texts}>
-            {texts.map((text, index) => {
-              const length = text.trim().length;
-              const invalid = length > MAX_NOTICE_LENGTH;
-              return (
-                <div className={styles.field} key={index}>
-                  <label htmlFor={`notice-${index}`}>Oznam {index + 1}</label>
-                  <textarea
-                    id={`notice-${index}`}
-                    rows={3}
-                    value={text}
-                    aria-invalid={invalid}
-                    aria-describedby={`notice-${index}-length`}
-                    onChange={(event) =>
-                      setTexts(
-                        texts.map((current, position) =>
-                          position === index ? event.target.value : current
-                        )
-                      )
-                    }
-                  />
-                  <small
-                    id={`notice-${index}-length`}
-                    className={invalid ? graphics.tooLong : undefined}
-                  >
-                    {length} znakov
-                    {invalid ? " · skráťte text" : ""}
-                  </small>
-                </div>
-              );
-            })}
-          </div>
-          <button
-            type="button"
-            className={styles.button}
-            disabled={tooLong || !changed || loading}
-            onClick={() => setDrawnTexts(texts)}
-          >
-            Prekresliť obrázky
-          </button>{" "}
-          <button
-            type="button"
-            className={styles.secondary}
-            disabled={
-              loading || texts.every((text) => shortenNotice(text) === text)
-            }
-            onClick={() => {
-              const short = texts.map(shortenNotice);
-              setTexts(short);
-              setDrawnTexts(short);
-            }}
-          >
-            Skrátiť dlhé oznamy
-          </button>{" "}
-          <button
-            type="button"
-            className={styles.secondary}
-            disabled={loading || (texts === announcements && !changed)}
-            onClick={() => {
-              setTexts(announcements);
-              setDrawnTexts(announcements);
-            }}
-          >
-            Vrátiť celé texty
-          </button>
-        </section>
-      ) : (
-        <p className={styles.hint}>Oznamy sa robia len ako story.</p>
-      )}
-
-      <section aria-labelledby="graphic-pictures" aria-busy={loading}>
-        <h2 id="graphic-pictures">Obrázky</h2>
-        <p role="status">
-          {blocked && !changed
-            ? "Najprv skráťte označené oznamy."
-            : loading
-            ? "Kreslím obrázky…"
-            : changed
-            ? "Texty sa zmenili. Prekreslite obrázky."
-            : ""}
-        </p>
-        {error ? (
-          <p className={styles.error} role="alert">
-            {error}
-          </p>
-        ) : null}
-        <ul className={graphics.pictures}>
-          {pictures.map((picture) => (
-            <li key={picture.url}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={picture.url}
-                alt={`Náhľad: ${picture.label}`}
-                width={GRAPHIC_FORMATS[format].width}
-                height={GRAPHIC_FORMATS[format].height}
-              />
-              <a
-                href={picture.url}
-                download={picture.filename}
+          {error ? (
+            <div className={styles.error} role="alert">
+              <p>{error}</p>
+              <button
+                type="button"
                 className={styles.secondary}
+                onClick={retry}
               >
-                Stiahnuť · {picture.label}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
+                Skúsiť znova
+              </button>
+            </div>
+          ) : null}
+          {items.length ? null : (
+            <p className={styles.empty}>
+              Nie je z čoho kresliť. Doplňte rozpis omší alebo oznamy.
+            </p>
+          )}
+          {GROUPS.map((group) => {
+            const count = items.filter(({ kind }) => kind === group.kind);
+            if (!count.length) return null;
+
+            return (
+              <section key={group.kind} aria-labelledby={`group-${group.kind}`}>
+                <h2
+                  id={`group-${group.kind}`}
+                  className={graphics.groupHeading}
+                >
+                  {group.label}
+                  <span>{pictureCount(count.length)}</span>
+                </h2>
+                <ul className={graphics.pictures}>
+                  {items.map((item, index) =>
+                    item.kind === group.kind ? (
+                      <li key={item.filename}>
+                        <button
+                          type="button"
+                          className={graphics.preview}
+                          style={{ aspectRatio: `${width} / ${height}` }}
+                          disabled={!item.url}
+                          aria-label={`Zväčšiť: ${item.label}`}
+                          onClick={() => setViewed(index)}
+                        >
+                          {item.url ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={item.url}
+                              alt={`Náhľad: ${item.label}`}
+                              width={width}
+                              height={height}
+                            />
+                          ) : (
+                            <span>{error ? "Nenakreslené" : "Kreslím…"}</span>
+                          )}
+                        </button>
+                        <div className={graphics.caption}>
+                          <span>{item.label}</span>
+                          {item.url ? (
+                            <a
+                              href={item.url}
+                              download={item.filename}
+                              aria-label={`Stiahnuť: ${item.label}`}
+                              title="Stiahnuť tento obrázok"
+                            >
+                              <Icon name="download" />
+                            </a>
+                          ) : null}
+                        </div>
+                      </li>
+                    ) : null
+                  )}
+                </ul>
+              </section>
+            );
+          })}
+        </div>
+
+        <aside className={graphics.adjust} aria-labelledby="graphic-adjust">
+          <h2 id="graphic-adjust">Úpravy</h2>
+          <p className={styles.hint}>
+            Platia iba pre obrázky, web sa nezmení. Obrázky sa prekreslia samy.
+          </p>
+          {announced && notices.length ? (
+            <GraphicNotices
+              notices={notices}
+              originals={announcements}
+              onChange={setNotices}
+            />
+          ) : null}
+          <GraphicFeasts days={days} feasts={feasts} onChange={setFeasts} />
+        </aside>
+      </div>
+
+      {viewed !== null && items[viewed] ? (
+        <GraphicViewer
+          pictures={items}
+          index={viewed}
+          onMove={setViewed}
+          onClose={() => setViewed(null)}
+        />
+      ) : null}
     </div>
+  );
+}
+
+/** Phones hand the pictures to the gallery or Instagram; computers save files. */
+function SavePictures({
+  items,
+  complete
+}: {
+  items: readonly { filename: string; url?: string; blob?: Blob }[];
+  complete: boolean;
+}) {
+  const [canShare, setCanShare] = useState(false);
+
+  useEffect(() => {
+    const sample = new File([""], "story.png", { type: "image/png" });
+    setCanShare(
+      window.matchMedia("(pointer: coarse)").matches &&
+        !!navigator.canShare?.({ files: [sample] })
+    );
+  }, []);
+
+  async function downloadAll() {
+    for (const { url, filename } of items) {
+      if (!url) continue;
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      link.click();
+      // Browsers drop downloads that start in the same moment.
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+  }
+
+  async function shareAll() {
+    const files = items.flatMap(({ blob, filename }) =>
+      blob ? [new File([blob], filename, { type: "image/png" })] : []
+    );
+    try {
+      await navigator.share({ files });
+    } catch (cause) {
+      // Closing the share sheet is a choice, not a failure.
+      if (cause instanceof DOMException && cause.name === "AbortError") return;
+      await downloadAll();
+    }
+  }
+
+  return (
+    <div className={graphics.save}>
+      <button
+        type="button"
+        className={styles.button}
+        disabled={!complete}
+        onClick={() => void downloadAll()}
+      >
+        <Icon name="download" size={18} />
+        {complete ? `Stiahnuť všetky (${items.length})` : "Pripravujem…"}
+      </button>
+      {canShare ? (
+        <button
+          type="button"
+          className={styles.secondary}
+          disabled={!complete}
+          onClick={() => void shareAll()}
+        >
+          Zdieľať
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+function GraphicCheck({
+  findings,
+  editorHref
+}: {
+  findings: readonly BulletinFinding[];
+  editorHref: string;
+}) {
+  const problems = findings.filter(({ level }) => level === "problem");
+  if (!findings.length)
+    return (
+      <p className={graphics.check} data-level="ok">
+        <Icon name="check" size={18} /> Skontrolované, všetko je vyplnené.
+      </p>
+    );
+
+  const notes = findings.length - problems.length;
+  const summary = [
+    problems.length ? `Treba opraviť: ${problems.length}` : "",
+    notes ? `Pozrite si: ${notes}` : ""
+  ].filter(Boolean);
+
+  return (
+    <details
+      className={graphics.check}
+      data-level={problems.length ? "problem" : "note"}
+    >
+      <summary>
+        <strong>Kontrola oznamov</strong> {summary.join(" · ")}
+        <Icon name="chevron" size={18} />
+      </summary>
+      <ul>
+        {[...problems, ...findings.filter(({ level }) => level === "note")].map(
+          ({ where, message }, index) => (
+            <li key={index}>
+              <strong>{where}</strong> – {message}
+            </li>
+          )
+        )}
+      </ul>
+      <p>
+        <Link href={editorHref}>Opraviť v oznamoch</Link>. Oprava sa prejaví aj
+        na webe. Obrázky sa dajú stiahnuť aj bez nej.
+      </p>
+    </details>
   );
 }

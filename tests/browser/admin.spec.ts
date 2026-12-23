@@ -1165,39 +1165,55 @@ test.describe("Local authenticated editorial administration", () => {
     });
 
     await page.goto(`/admin/records/${record.id}/grafika`);
+    const saveAll = page.getByRole("button", { name: /^Stiahnuť všetky/ });
+    await expect(saveAll).toBeEnabled();
     await expect(
       page.getByRole("img", { name: "Náhľad: Sväté omše PO – ŠT" })
     ).toBeVisible();
     await expect(
       page.getByRole("img", { name: "Náhľad: Oznamy 01 – 02" })
     ).toBeVisible();
-    await expect(page.getByLabel("Oznam 1", { exact: true })).toHaveValue(
-      "Prvý oznam."
-    );
 
-    const check = page.getByRole("region", {
-      name: "Kontrola pred stiahnutím"
-    });
-    await expect(check.getByText("Chýba kňaz a úmysel.")).toHaveCount(7);
+    await page.getByText("Kontrola oznamov").click();
+    await expect(page.getByText("Chýba kňaz a úmysel.")).toHaveCount(7);
 
     // Christmas Day is marked by itself; the editor may change any day.
+    await page.getByText("Sviatky v týždni").click();
     await expect(page.getByLabel(/25\. 12\./)).toHaveValue("obligation");
     await page.getByLabel(/22\. 12\./).selectOption("solemnity");
 
-    const second = page.getByLabel("Oznam 2", { exact: true });
-    const short = await second.inputValue();
-    await page.getByRole("button", { name: "Vrátiť celé texty" }).click();
-    expect((await second.inputValue()).length).toBeGreaterThan(short.length);
-    await page.getByRole("button", { name: "Skrátiť dlhé oznamy" }).click();
-    await expect(second).toHaveValue(short);
+    // Notices start whole; shortening is a choice that can be taken back.
+    await page.getByRole("button", { name: "Upraviť oznam 2" }).click();
+    const second = page.getByRole("textbox", { name: "Oznam 2" });
+    const whole = saved.draft.announcements[1];
+    await expect(second).toHaveValue(whole);
+    await page.getByRole("button", { name: "Skrátiť" }).click();
+    expect((await second.inputValue()).length).toBeLessThan(whole.length);
+    await page.getByRole("button", { name: "Vrátiť pôvodný text" }).click();
+    await expect(second).toHaveValue(whole);
 
-    await page.getByLabel("Oznam 1", { exact: true }).fill("Skrátený oznam.");
-    await page.getByRole("button", { name: "Prekresliť obrázky" }).click();
-    const link = page.getByRole("link", { name: /Stiahnuť · Oznamy/ });
+    // Leaving a notice out redraws the pictures without another button.
+    await page.getByRole("checkbox", { name: "Zahrnúť oznam 1" }).uncheck();
+    const link = page.getByRole("link", { name: "Stiahnuť: Oznamy 01" });
     await expect(link).toHaveAttribute(
       "download",
       "oznamy-2031-12-22-story-1.png"
     );
+    await expect(saveAll).toBeEnabled();
+
+    // The large preview moves through pictures and returns to the page.
+    await page.getByRole("button", { name: /^Zväčšiť: Sväté omše PO/ }).click();
+    const viewer = page.getByRole("dialog");
+    await expect(viewer.getByRole("img")).toBeVisible();
+    await page.keyboard.press("ArrowRight");
+    await expect(viewer.getByText("2 z 3")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(viewer).toHaveCount(0);
+
+    let downloads = 0;
+    page.on("download", () => downloads++);
+    await saveAll.click();
+    await expect.poll(() => downloads).toBe(3);
 
     await expect(page.getByRole("img", { name: /Náhľad: Úmysly/ })).toHaveCount(
       0

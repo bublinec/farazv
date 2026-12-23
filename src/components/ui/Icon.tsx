@@ -21,7 +21,8 @@ export type IconName =
   | "check"
   | "document"
   | "board"
-  | "book";
+  | "book"
+  | "download";
 
 const paths: Record<IconName, React.ReactNode> = {
   "arrow-right": (
@@ -110,7 +111,8 @@ const paths: Record<IconName, React.ReactNode> = {
   ),
   book: (
     <path d="M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2ZM12 6v14" />
-  )
+  ),
+  download: <path d="M12 3v12M6.5 10 12 15.5 17.5 10M4 20h16" />
 };
 
 export function Icon({

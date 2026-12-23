@@ -174,7 +174,7 @@ export function checkBulletin(
     seen.add(text);
     if (text.length > LONG_NOTICE)
       add(
-        `Má ${text.length} znakov. Skráťte ho alebo rozdeľte na viac odrážok.`,
+        `Má ${text.length} znakov, preto môže v story zabrať viac obrázkov.`,
         "note"
       );
   });

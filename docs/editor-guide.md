@@ -45,6 +45,17 @@ Ak platný rozpis chýba, web môže zobraziť označené pravidelné časy bez 
 sa zobrazuje ako dočasná nedostupnosť. Niektoré historické importované rozpisy sú
 pre chyby v pôvodných dátach iba na čítanie; verejný archív rozpisov neexistuje.
 
+### Grafika na siete
+
+Pri vyplnenom týždni otvorí **Grafika na siete** hotové obrázky na story so
+svätými omšami a oznamami. Oznamy sú celé: vznikne toľko obrázkov, koľko treba,
+a veľmi dlhý oznam pokračuje na ďalšom. Kliknutím obrázok zväčšíte, **Stiahnuť
+všetky** ich uloží naraz.
+
+V časti **Úpravy** môžete oznam odškrtnúť, skrátiť alebo prepísať a zmeniť
+zvýraznené sviatky. Obrázky sa prekreslia samy. Tieto úpravy nemenia web a po
+odchode zo stránky sa neuložia.
+
 ## Výveska a články
 
 Nové oznamy a pozvánky patria do **Vývesky**; magazínové články do **Naše
