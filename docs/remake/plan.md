@@ -1354,3 +1354,12 @@ those authenticated actions were not performed by this verification.
   The new monitor and nine-page smoke check passed against the existing
   production release. Scheduled execution and notification delivery remain
   unverified until the workflow is on the default branch.
+
+### Warning for an expired poster date · 25 December 2026
+
+- A published concert poster was missing from the homepage because its end date
+  had the previous year. The editor now warns about a past end date, offers the
+  same day when it comes within 120 days, and links to the field. Saving stays
+  possible. The website's visibility rule is unchanged.
+- Verification: npm check 141 passes, two opt-in skips; admin browser suite
+  28/28; integration 8/8; lector 14/14; production build. Checked at 390 px.

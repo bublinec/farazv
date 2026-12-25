@@ -22,7 +22,8 @@ export function Field({
   path,
   readOnly = false,
   autoCapitalize,
-  spellCheck
+  spellCheck,
+  min
 }: {
   label: string;
   value?: string;
@@ -38,6 +39,7 @@ export function Field({
   readOnly?: boolean;
   autoCapitalize?: string;
   spellCheck?: boolean;
+  min?: string;
 }) {
   const error = useFieldError(path);
   const hintId = useId();
@@ -68,6 +70,7 @@ export function Field({
       ) : (
         <input
           type={type}
+          min={min}
           value={value ?? ""}
           onChange={(e) => onChange(e.target.value)}
           maxLength={maxLength}

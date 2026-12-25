@@ -1142,6 +1142,41 @@ test.describe("Local authenticated editorial administration", () => {
     }
   });
 
+  test("a poster with a past end date warns the editor and offers the right year", async ({
+    page
+  }) => {
+    await page.clock.setFixedTime(new Date("2026-12-25T12:00:00Z"));
+    const record = await create(page.request, "news");
+    await write(page.request, record, {
+      ...record.draft,
+      title: "E2E koncert",
+      isPoster: true,
+      posterExpiresOn: "2025-12-30"
+    });
+
+    await page.goto(`/admin/records/${record.id}`);
+    const warning = page
+      .getByRole("alert")
+      .filter({ hasText: "sa tento plagát nezobrazí" });
+    const date = page.getByLabel(/^Zobraziť na úvodnej stránke do/);
+    await expect(warning).toContainText("30. 12. 2025");
+    await warning.getByRole("button", { name: "Zmeniť dátum" }).click();
+    await expect(date).toBeFocused();
+
+    await warning
+      .getByRole("button", { name: "Opraviť na 30. 12. 2026" })
+      .click();
+    await expect(date).toHaveValue("2026-12-30");
+    await expect(warning).toHaveCount(0);
+
+    // An event that is simply over is not given a guessed date.
+    await date.fill("2026-09-10");
+    await expect(warning).toBeVisible();
+    await expect(
+      warning.getByRole("button", { name: /^Opraviť na/ })
+    ).toHaveCount(0);
+  });
+
   test("weekly pictures are drawn from a saved bulletin without changing it", async ({
     page
   }) => {

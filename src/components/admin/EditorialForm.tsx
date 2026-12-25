@@ -7,7 +7,10 @@ import type {
   EditorialRecordKind,
   RichTextDocument
 } from "@/content/documents";
+import { getLocalDate } from "@/lib/calendar";
+import { checkPosterExpiry } from "@/lib/poster-expiry";
 import { contentBlocksToRichText } from "@/lib/rich-text";
+import { formatRecordDate } from "./admin-format";
 import { Field } from "./Fields";
 import { ImageField } from "./MediaPicker";
 import styles from "./Admin.module.css";
@@ -65,11 +68,51 @@ export function EditorialForm({
     onChange({ ...document, [key]: value });
   }
 
+  // The device clock decides, read as Bratislava's date like on the website.
+  const today = getLocalDate();
+  const expired = document.isPoster
+    ? checkPosterExpiry(document.posterExpiresOn, today)
+    : null;
+
   const body: RichTextDocument =
     document.body ?? contentBlocksToRichText(document.blocks ?? []);
 
   return (
     <>
+      {expired ? (
+        <div className={formStyles.expiredPoster} role="alert">
+          <strong>Na úvodnej stránke sa tento plagát nezobrazí.</strong>
+          <p>
+            Jeho posledný deň {formatRecordDate(document.posterExpiresOn ?? "")}{" "}
+            už uplynul. Skontrolujte najmä rok.
+          </p>
+          <div className={styles.actions}>
+            {expired.suggestion ? (
+              <button
+                type="button"
+                className={styles.secondary}
+                disabled={disabled}
+                onClick={() => update("posterExpiresOn", expired.suggestion)}
+              >
+                Opraviť na {formatRecordDate(expired.suggestion)}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className={styles.quietLink}
+              onClick={() => {
+                const input = window.document.querySelector<HTMLElement>(
+                  '[data-field="posterExpiresOn"] input'
+                );
+                input?.scrollIntoView({ block: "center" });
+                input?.focus({ preventScroll: true });
+              }}
+            >
+              Zmeniť dátum
+            </button>
+          </div>
+        </div>
+      ) : null}
       <section className={styles.panel}>
         <div className={formStyles.editorialOverview}>
           <div className={formStyles.editorialText}>
@@ -192,8 +235,18 @@ export function EditorialForm({
               path="posterExpiresOn"
               type="date"
               value={document.posterExpiresOn}
+              min={today}
               onChange={(value) => update("posterExpiresOn", value)}
-              hint="Po tomto dni sa skryje z úvodnej stránky. Jeho vlastná adresa zostáva dostupná."
+              hint={
+                expired ? (
+                  <span className={formStyles.expiredHint}>
+                    Tento deň už uplynul. Plagát sa na úvodnej stránke
+                    nezobrazí.
+                  </span>
+                ) : (
+                  "Po tomto dni sa skryje z úvodnej stránky. Jeho vlastná adresa zostáva dostupná."
+                )
+              }
             />
           </div>
         ) : null}

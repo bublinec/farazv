@@ -70,6 +70,9 @@ prípadný cieľ odkazu. Platnosť trvá vrátane zvoleného dňa v bratislavsko
 od nasledujúcej polnoci sa príspevok prestane zobrazovať medzi aktuálnymi oznamami.
 Publikovaný detail môže zostať dostupný.
 
+Ak zadáte koniec plagátu, ktorý už uplynul, editor na to hneď upozorní. Pri
+zjavnom preklepe v roku ponúkne aj správny dátum.
+
 Pri migrácii sa jednorazovo zverejnili všetky staré magazínové články. Toto
 rozhodnutie sa nevzťahuje na nové koncepty ani pôvodne nepublikované správy.
 

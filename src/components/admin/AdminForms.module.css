@@ -329,3 +329,24 @@
     width: 104px;
   }
 }
+
+.expiredPoster {
+  padding: 0.9rem 1.1rem;
+  margin-bottom: 1.2rem;
+  border: 1px solid #d3b77f;
+  border-left: 4px solid var(--gold);
+  border-radius: 8px;
+  background: #fffaf0;
+  color: #5c4318;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.expiredPoster > p {
+  margin: 0.2rem 0 0.6rem;
+}
+
+.expiredHint {
+  color: #8a4b12;
+  font-weight: 600;
+}
